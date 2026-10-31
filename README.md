@@ -23,6 +23,106 @@ the Python ingestion job, built with uv.
    conditions, parties, and detached structures), parcel, parcel group, building, date, and
    code dimensions, and the parcel group bridges. It tests each layer.
 
+## Star schema
+
+The main marts and how they join. A sale can list several parcels, so `fct_sales_groups`
+keys into a parcel group, and the bridges list each group's parcels. Solid lines join on
+part of the child table's primary key, and dashed lines on another column.
+
+```mermaid
+erDiagram
+    dim_sales ||--|| fct_sales_groups : "sale_id"
+    dim_sales ||--|| fct_sales_single : "sale_id"
+    dim_dates ||..o{ fct_sales_groups : "sale_date"
+    dim_dates |o..o{ fct_sales_groups : "initial_entry_date"
+    dim_dp_groups ||..|{ fct_sales_groups : "dp_group_id"
+    dim_gp_groups |o..|{ fct_sales_groups : "gp_group_id"
+    dim_dp_groups ||--|{ bridge_dp_groups : "group_id"
+    dim_district_parcels ||--o{ bridge_dp_groups : "dp"
+    dim_gp_groups ||--|{ bridge_gp_groups : "group_id"
+    dim_geo_parcels ||--o{ bridge_gp_groups : "gp"
+    dim_district_parcels ||..o{ fct_sales_single : "dp"
+    dim_buildings |o..|{ fct_sales_single : "building_id"
+    dim_district_parcels ||..o{ dim_buildings : "dp"
+    dim_geo_parcels |o..o{ dim_district_parcels : "gp"
+
+    fct_sales_groups {
+        INT64 sale_id PK, FK
+        STRING dp_group_id FK
+        STRING gp_group_id FK
+        DATE sale_date FK
+        DATE initial_entry_date FK
+        INT64 price_dollars
+        INT64 total_full_assessment_dollars
+        NUMERIC land_acres
+    }
+    fct_sales_single {
+        INT64 sale_id PK, FK
+        STRING dp FK
+        STRING building_id FK
+        INT64 bedrooms
+        INT64 bathrooms
+        NUMERIC total_living_area_sf
+    }
+    dim_sales {
+        INT64 sale_id PK
+        INT64 book
+        INT64 pg
+        INT64 instrument_id FK
+        INT64 quality1_id FK
+        STRING buyer
+        STRING seller
+    }
+    dim_dates {
+        DATE date_day PK
+        INT64 year
+        INT64 month
+        STRING day_of_week_name
+    }
+    dim_dp_groups {
+        STRING group_id PK
+        INT64 dp_count
+    }
+    dim_gp_groups {
+        STRING group_id PK
+        INT64 gp_count
+    }
+    bridge_dp_groups {
+        STRING group_id PK, FK
+        STRING dp PK, FK
+    }
+    bridge_gp_groups {
+        STRING group_id PK, FK
+        STRING gp PK, FK
+    }
+    dim_district_parcels {
+        STRING dp PK
+        STRING gp FK
+        STRING nbhd
+        STRING address
+        INT64 school_district_id FK
+    }
+    dim_geo_parcels {
+        STRING gp PK
+        STRING parcel_description
+    }
+    dim_buildings {
+        STRING building_id PK
+        STRING dp FK
+        INT64 year_built
+        INT64 grade_id FK
+        INT64 condition_id FK
+        DATE first_sale_date FK
+        DATE last_sale_date FK
+    }
+```
+
+The diagram shows the keys and a few other columns; `pnpm docs:serve` lists every column.
+To keep it readable, it leaves out the 16 code lookup tables that the `_id` columns in
+`dim_sales`, `dim_buildings`, and `dim_district_parcels` point to (instruments, grades,
+conditions, and so on), and the links from `dim_buildings`' first and last sale dates to
+`dim_dates`.
+
 ## Status
 
 - Done: infrastructure, concurrent ingestion with change detection, the raw BigQuery load, dbt
@@ -31,8 +131,8 @@ the Python ingestion job, built with uv.
   cleanup, and the star schema, with key and relationship tests.
 - Planned: an ingestion log table in BigQuery.
 
-The finished pipeline will also be submitted as the final project for Harvard's CS50
-Introduction to Databases with SQL.
+A 2,000-sale sample of the star schema was my final project for Harvard's CS50 Introduction
+to Databases with SQL ([cs50_sql_final](https://github.com/RobLaughlin/cs50_sql_final)).
 
 ## Prerequisites
 
