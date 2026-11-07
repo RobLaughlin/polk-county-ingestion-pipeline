@@ -128,11 +128,14 @@ conditions, and so on), and the links from `dim_buildings`' first and last sale 
 - Done: infrastructure, concurrent ingestion with change detection, the raw BigQuery load, dbt
   connection settings generated from Terraform outputs, a dry-run script that estimates a
   dbt model's BigQuery scan before it runs, and the dbt models: staging, intermediate
-  cleanup, and the star schema, with key and relationship tests.
+  cleanup, and the star schema.
+- In numbers: 38 dbt models, 205 tests on keys, relationships, and values, enforced
+  contracts on 32 models, and a freshness check on the source.
 - Planned: an ingestion log table in BigQuery.
 
 A 2,000-sale sample of the star schema was my final project for Harvard's CS50 Introduction
 to Databases with SQL ([cs50_sql_final](https://github.com/RobLaughlin/cs50_sql_final)).
+The star schema and its lineage are also on [rjln.dev](https://rjln.dev/#pipeline).
 
 ## Prerequisites
 
