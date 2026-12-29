@@ -1,18 +1,23 @@
 name: ci-workflow
 on: push
 
+permissions:
+  contents: read
+
 jobs:
   format-python:
     runs-on: ubuntu-latest
     steps:
-      - name: Install uvx
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
-
       - name: Checkout Repository
         uses: actions/checkout@v7
+
+      - name: Install uv 0.11.30
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.30"
 
       - name: Lint python using Ruff
         run: uvx ruff@0.17.3 check ingestion scripts
 
       - name: Format python using Ruff
-        run: uvx ruff@0.17.3 format ingestion scripts
+        run: uvx ruff@0.17.3 format --check ingestion scripts
